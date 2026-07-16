@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String              @id @default(cuid())
+  username     String              @unique
+  passwordHash String
+  role         String              @default("learner")
+  createdAt    DateTime            @default(now())
+  sessions     Session[]
+  progress     LessonProgress[]
+  attempts     ChallengeAttempt[]
+  instances    LabInstance[]
+  hintViews    HintView[]
+}
+
+model Session {
+  id        String   @id
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model LessonProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  lessonSlug  String
+  completedAt DateTime?
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonSlug])
+}
+
+model ChallengeAttempt {
+  id          String   @id @default(cuid())
+  userId      String
+  slug        String
+  correct     Boolean
+  usedHints   Int      @default(0)
+  submittedAt DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, slug])
+}
+
+model LabInstance {
+  id          String    @id
+  userId      String
+  slug        String
+  flagHash    String
+  proxyPath   String
+  containerId String?
+  status      String    @default("starting")
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  stoppedAt   DateTime?
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([expiresAt])
+}
+
+model HintView {
+  id        String   @id @default(cuid())
+  userId    String
+  slug      String
+  hintIndex Int
+  viewedAt  DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, slug, hintIndex])
+  @@index([userId, slug])
+}

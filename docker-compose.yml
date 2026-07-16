@@ -1,0 +1,78 @@
+services:
+  app:
+    build: .
+    environment:
+      DATABASE_URL: file:/data/whitehat.db
+      SESSION_SECRET: ${SESSION_SECRET:-change-this-before-public-use}
+      RUNNER_URL: http://runner:4100
+      RUNNER_TOKEN: ${RUNNER_TOKEN:-dev-runner-token}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    volumes:
+      - app-data:/data
+      - backups:/backups
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-13000}:3000"
+    depends_on:
+      - runner
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - web
+      - internal
+
+  runner:
+    build: ./runner
+    environment:
+      RUNNER_TOKEN: ${RUNNER_TOKEN:-dev-runner-token}
+      LAB_NETWORK: whitehat-lab-labs
+      LAB_IMAGE: whitehat-web-lab:latest
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "${RUNNER_BIND:-127.0.0.1}:${RUNNER_PORT_BIND:-14100}:4100"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4100/health',{headers:{authorization:'Bearer '+process.env.RUNNER_TOKEN}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - web
+      - internal
+      - labs
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "${CADDY_HTTP_PORT:-80}:80"
+      - "${CADDY_HTTPS_PORT:-443}:443"
+    environment:
+      SITE_HOST: ${SITE_HOST:-localhost}
+      RUNNER_TOKEN: ${RUNNER_TOKEN:-dev-runner-token}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - app
+      - runner
+    networks:
+      - web
+      - internal
+
+networks:
+  web:
+  internal:
+    internal: true
+  labs:
+    name: whitehat-lab-labs
+    internal: true
+
+volumes:
+  app-data:
+  backups:
+  caddy-data:
+  caddy-config:

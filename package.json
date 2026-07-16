@@ -1,0 +1,40 @@
+{
+  "name": "whitehat-lab",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --hostname 0.0.0.0",
+    "build": "prisma generate && next build",
+    "start": "next start --hostname 0.0.0.0",
+    "start:docker": "node scripts/validate-env.mjs && prisma db push && node server.js",
+    "lint": "next lint",
+    "test": "vitest run",
+    "db:push": "prisma db push",
+    "db:studio": "prisma studio",
+    "docker:build-labs": "docker build -t whitehat-web-lab:latest ./challenges/web-lab",
+    "env:check": "node --env-file=.env scripts/validate-env.mjs",
+    "admin:promote": "node --env-file=.env scripts/promote-admin.mjs",
+    "runner": "node --env-file=.env runner/server.mjs"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.10.1",
+    "argon2": "^0.43.0",
+    "nanoid": "^5.1.5",
+    "next": "^16.2.9",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^3.25.67"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.32",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "prisma": "^6.10.1",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  },
+  "overrides": {
+    "esbuild": "^0.28.1",
+    "postcss": "^8.5.10"
+  }
+}

@@ -2,6 +2,8 @@
 
 繁體中文 Web CTF 入門平台。V2 包含 18 課、36 題、學習地圖、基本帳號系統、SQLite 進度紀錄，以及每位使用者獨立的短期 Docker 靶場。
 
+目前開發進度請看 [PROGRESS.md](./PROGRESS.md)。
+
 ## V2 features
 
 - `/map` 學習地圖：顯示完成度、下一個建議題目、Web Foundations 與真實 Web 鏈。

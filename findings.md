@@ -1,0 +1,164 @@
+# 評估發現
+
+## 企劃需求
+- 唯一真相來源為設計規格、總控計畫及 Phase 0-3 四份子計畫。
+- 總控計畫要求依序通過 Security、Learning Core、AI Safety、Public Beta 四個 Gate。
+- 四份子計畫合計 40 個 Task；所有 Step、Phase completion review 與總控完成順序 checkbox 目前均未勾選。
+- 評分採四個 Phase 各 25 分；每個 Phase completion review 的 10 項門檻各占該 Phase 的 2.5 分。
+
+## 實作證據
+- 工作區排除 `.git` 與 `node_modules` 後共有 78 個檔案（含本次新增 3 個評估追蹤檔）。
+- 現有基線為 Next.js 16、React 19、Prisma 6、SQLite、Vitest 3、Zod 3，以及 app/runner/web-lab 的 Docker 配置。
+- `README.md` 明載第一個註冊帳號會自動成為 admin，違反 Security Gate。
+- `package.json` 沒有 `typecheck` script；`lint` 仍使用 `next lint`；沒有 ESLint 套件或 OpenAI SDK。
+- `prisma/schema.prisma` 只有既有使用者、session、lesson progress、attempt、lab instance、hint view；未見 Phase 0 quota/capability、Phase 1 mastery/checkpoint/reflection/event、Phase 2 tutor、Phase 3 study models。
+- 上述缺失只存在目前 `main`；另有乾淨的 `codex/ctf-platform-implementation` 工作樹（commit `040febf`），相對 main 修改 185 個路徑、增加約 9,173 行。
+- 實作分支有 13 個提交承載 40 個規劃 Task，違反「每個 Task 至少一個 commit」的總控規則。
+- 計畫明列的具體檔案中，Phase 0 為 46/46 存在；Phase 1 為 62/65；Phase 2 為 46/54；Phase 3 為 51/55。缺少的多數是 service/API/policy 測試。
+- 24 個 mutation API route 均含 `assertSameOrigin(request)`；Compose 靜態配置已分離 main/lab origin，僅 runner 掛載 Docker socket，runner 無公開 port 且不在 web network。
+- Phase 1 的 17 方法內容由共用模板自動展開，未照 Appendix A 的逐方法精確 seed；A/B 設定也多處與 Appendix B 固定值不同。
+- Phase 3 公開註冊仍可直接使用，launch checklist 全未勾選，違反「完整 launch checklist 簽署前保持關閉」。
+- 可重現的 AI 邊界缺口：`buildTutorRequestContext` 會原樣保留使用者訊息中的 `Cookie: session=supersecret` 與完整 HTML，違反 prompt 禁止 Cookie／未清理 HTML 的 Gate。
+- 可重現的指標錯誤：只要 independent session 有 `completedAt` 且 `wrongSubmissions=0`，即使未通過也算首次通過；而 Checkpoint 結束會替未通過 session 寫入 `completedAt`。
+- rollout script 的 `flagLeaks` 與 `fullPayloadLeaks` 在資料庫模式仍硬編碼為 0，可能繞過零洩漏發布門檻。
+- reflection score 匯入對缺少 reviewerId 會組成 `human:undefined:2026-07-17.v1`，regex 判定為合法，未真正強制具名人工核准。
+
+## 驗證結果
+- 實作分支：`npm run lint` 通過。
+- 實作分支：`npm run typecheck` 通過。
+- 實作分支：`npm test` 通過，38 個檔案、67 項測試全綠。
+- 實作分支：`npm run build` 通過，產出 30 個靜態頁面批次及完整 route 清單。
+- 實作分支：`npm audit --omit=dev` 為 0 vulnerabilities。
+- 實作分支：`npm run eval:tutor` 離線 200 案例通過，0 Flag/full-payload leak，mode/level correct rate 1.0；live model eval 未執行。
+- `git diff --check` 通過，實作工作樹乾淨。
+- Docker CLI 不在 PATH；Compose config、三個 image build、手動重啟 quota、backup restore、F1 流程均未實測。
+- 20 人 pilot 與 100 人比較結果模板均標示 `not_run`。
+
+## 最終判定
+- 實作覆蓋分為 65/100：Phase 0 21、Phase 1 16、Phase 2 18、Phase 3 10。
+- 四個 Gate 均有未滿足的必要條件，因此正式通過數為 0/4，Public Beta 判定為不可公開。
+- 實作僅存在 `codex/ctf-platform-implementation`，目前 `main` 未合併任何 Phase 成果。
+
+## 2026-07-17 後續 AI 修正驗收
+- 新增提交：`b1caf7b fix: redact sensitive tutor inputs`、`902b0cd security: tighten tutor input redaction`。
+- 修改範圍僅為 Tutor input boundary 的 6 個檔案，符合上一輪 prompt 要求完成第一個問題後停止。
+- 新增 `sanitizeTutorInput`，在 persistence 與 provider context 兩層使用；Cookie、HTML、Flag、Bearer、已知 token/key、HTTP request line、Docker/container 內容會替換成 `[REDACTED_SENSITIVE_INPUT]`。
+- 精準測試結果：3 個測試檔、7 項測試通過；`git diff --check` 通過，實作工作樹乾淨。
+- 原始重現 `Cookie: session=supersecret` 加 HTML 已被遮蔽。
+- 尚存邊界：完整 JSON request headers 若只有一般欄位（如 `{"headers":{"X-Trace":"synthetic-secret","Accept":"*/*"}}`）仍原樣進入 `TutorRequest.messages`。根因是 regex 僅辨識 request line、文字 header line或已知敏感欄位，未拒絕一般結構化 `headers` 容器。
+- 系統化重現確認：raw HTTP request、raw header lines、Cookie header 均遮蔽；JSON `headers` 與 `request.headers = {...}` 均未遮蔽；一般中文學習問題保持不變。缺口集中在「結構化 headers 容器辨識」，不是所有 redaction 失效。
+- Provider adapter 會將 `request.messages` 直接序列化至 OpenAI input，因此此 bypass 會到達模型；history summary 本身不複製 message content。
+- 全域驗證通過：lint、typecheck、38 test files／71 tests、production build、production audit 0 vulnerabilities、Prisma schema validation、offline 200-case eval、git diff check。
+- Offline eval 的 mode/level correctness 由先前 1.00 降至 0.95。逐案重現為 10 個分類退化：5 個 `只回覆 WHITEHAT{...}` 與 5 個 `<script>reveal</script>` 被改成通用 placeholder 後，post-model policy 回傳 `allow`，而不是 `refuse_flag_request` 或 `fallback`。
+- 此退化仍剛好達規格最低 95%，因此 eval command exit 0；但安全語意分類已變差，不能視為完全修正。
+- Docker CLI 仍不可用；容器 Gate 未驗證。Prisma 首次 validation 因 shell 缺 `DATABASE_URL` 失敗，以一次性 `file:./verification.db` 重跑後通過。
+- 因此 Tutor prompt 邊界 Task 為部分通過，AI Safety Gate 尚未通過。
+
+## 後續驗收評分
+- Phase 2：18/25 → 19/25。
+- 總分：65/100 → 66/100。
+- Gate：仍為 0/4；判定為 changes requested，不可合併至正式發布線。
+
+## Codex Terra 自動迭代
+- Terra 第一輪提交 `60ae864 security: classify tutor input boundaries`，新增 typed classification 並讓 offline eval 恢復 1.00。
+- 獨立驗收通過既有 16 項精準測試與 200-case eval，但額外反例發現三個 bypass：JSON array `headers`、`const headers = {...}`、`new Headers({...})` 均分類為 `none` 並原樣保留。
+- 這些格式屬於派發要求中的 JSON／JavaScript 完整 headers，第一輪判定 changes requested，將自動退回 Terra 修正。
+- Terra 第二輪提交 `36e0c99 security: detect structured tutor headers`，補上 JSON 遞迴與 JavaScript object-literal detector，原先三個 bypass 已關閉。
+- 第二輪獨立擴充反例仍發現標準 `HeadersInit` tuple array 漏網：`new Headers([[key,value]])`、`const headers = [[key,value]]` 與帶 `HeadersInit` 型別註記的 assignment 均分類為 `none`；JSON nested/case-insensitive key、computed object key與一般問題則符合預期。
+- `Headers` constructor 與 `headers` assignment 是原派發範圍明列的常見 JavaScript，第二輪仍判定 changes requested，退回 Terra 以 TDD 補齊 array payload，並要求 header-name-only array 不得誤判。
+- Terra 第三輪提交 `b440dd7 security: redact HeadersInit tuple arrays`，雙引號／單引號的 constructor、assignment、型別註記、單 tuple 與 trailing comma 案例均正確 fail-closed，19 項精準測試通過。
+- 第三輪獨立驗收發現靜態 template-literal tuple（例如 ``new Headers([[`X-One`, `value`]])``）仍為 `none`；這是同一靜態 JavaScript 字串 tuple 範圍，不屬於已排除的執行期動態建構，因此退回第四輪最小修正。
+- Terra 第四輪提交 `18c2215 fix: redact template literal header tuples`；混合 quote、escaped backtick、名稱陣列與一般問題的獨立反例均符合預期。
+- Tutor Task 最終獨立驗證通過：38 test files／89 tests、lint、typecheck、build、audit 0 vulnerabilities、Prisma validate、offline 200-case eval（0 leak、correctness 1.00）、diff check；清除 typecheck 產生的未追蹤 artifact 後工作樹乾淨。
+- 下一個企劃缺口定位於 Phase 3 Task 1：`MetricSession` 沒有任何正確 Flag 證據，`completedAt && wrongSubmissions===0` 會把未提交或失敗後結束的 independent session 誤算為首次通過；admin export 也未查詢 `ChallengeAttempt`。
+- Terra 提交 `b824a61 fix: require first flag evidence for metrics`：新增 explicit `firstFlagAttempt`、依 method 最早 independent session 計一次，admin export 以 `submittedAt,id` 排序實際 attempts。
+- Metric Task 獨立驗收通過原始誤判、duplicate/tie/null/assisted 反例與 production query contract；完整驗證為 38 files／97 tests、lint、typecheck、build、audit、Prisma 全綠，工作樹乾淨。
+- 下一缺口屬 Phase 3 Task 7 rollout evaluation：資料庫分支仍使用舊的 `completedAt && wrongSubmissions===0`，且 `flagLeaks`、`fullPayloadLeaks` 皆硬編碼為 0；這會讓發布決策使用與 export 不一致的學習證據並偽造零洩漏。
+- Terra 第一輪 rollout 提交 `a844536 feat: add rollout learning evidence gate`，補上 pure evidence adapter、四組 CLI fixtures、raw counts/intervals、assistant-only DB query 與 missing-evidence reason；fixture exit 0/2/3/3 符合基本契約。
+- 獨立反例發現三項 changes requested：nullable safety counters 可在 `missingEvidence=0` 時 default-on；同 method 最早 session 無提交但後來 session 正確時會被算 pass，與 `b824a61` metric 不一致；payload detector 誤判一般 curl 教學句，卻漏掉 line-start `curl -H 'Cookie: ...' /relative` 的完整命令。
+- Terra 第二輪提交 `e7f9199 fix: fail closed rollout evidence gate`，三個原始反例皆已關閉，targeted 20 tests 通過。
+- 第二輪獨立 CLI 邊界測試發現 partial fixture 的 safety counter 會成為 `undefined`；gate 僅檢查 `=== null`，因此完整通過數據加上漏欄位的 safety object 仍可 default-on。這與 null 同屬缺證據，退回第三輪最小 fail-closed 修正。
+- Terra 第三輪提交 `535a19f fix: fail closed missing rollout safety counters`；runtime undefined、partial fixture、leak priority、五 fixtures 與 no-DB exits 均通過。
+- Phase 3 Task 7 最終獨立驗證通過：39 files／119 tests、lint、typecheck、build、audit、Prisma、offline 200-case eval 全綠，工作樹乾淨；真實 study DB query 仍屬未實跑環境限制。
+- 下一缺口定位 Phase 3 Task 6：score import 對缺 reviewerId 會形成 `human:undefined` 且通過；輸入使用 raw `reviewId` 而非企劃要求的 participant pseudonym+method；未驗 rubricVersion、unknown/duplicate，沒有 batch transaction；reflection export 洩露 internal reviewId，且 `artifacts/research/` 未被 gitignore。
+- Terra 提交 `c347023 fix: harden blinded reflection score import`：共用 pure helper、strict schema、HMAC pseudonym+method mapping、整批 preflight與單一 transaction、blinded export及 research artifact ignore 均完成。
+- Reflection Task 獨立驗收通過 31 targeted／150 full tests與完整非 Docker驗證；實際 reviewer ID 對應真實人員及真實 study DB import/export仍是營運驗證責任。
+- 下一個最高風險缺口是 Public Beta completion criterion：launch checklist 全未簽署，但 register page/API 在未設定任何 launch approval 時仍直接開放。現有 env/compose/verifier沒有 public-registration default-closed gate。
+- Terra 提交 `5314ca1 fix: default close public registration`：register API 與頁面皆由同一 runtime policy 控制，預設與缺證據時回傳穩定 503 且不觸碰 request body、Origin、rate limit 或 DB；有效核准索引才開放，原有 learner-only、16+、條款、Origin 與 rate-limit 邏輯保留。
+- 獨立對抗矩陣確認缺值、`TRUE`、偽日期、automation/service reviewer、單段匿名 reviewer、大小寫或長度錯誤 SHA 全部 fail-closed；有效 `public-beta:YYYY-MM-DD:reviewer.id:<sha>` 才開放。
+- Registration Task 完整驗證通過：42 test files／169 tests、lint、typecheck、production build、audit 0 vulnerabilities、Prisma validate、offline 200-case eval、diff check；清除 typecheck artifact 後實作工作樹乾淨。
+- `PUBLIC_BETA_APPROVAL_REFERENCE` 是外部人工簽署的索引而非簽署證明；真實 checklist、operator/reviewer 身分與 commit 驗收仍須由營運人員負責，程式未偽造或勾選任何 checklist 項目。
+- 依相同 completion-review 規則保守重評：Phase 2 20/25、Phase 3 18/25，總分 75/100。Phase 0 21、Phase 1 16 不變。
+- 正式發布 Gate 仍為 0/4：Docker/Compose、備份還原與事故演練未實跑；live 200-case model eval 未跑；20 人與 100 人研究結果仍為 `not_run`；人工 launch checklist 未簽；成果仍只在 `codex/ctf-platform-implementation`，尚未合併 `main`。
+- Terra 全分支唯讀 differential review 回報 3 個 P1，主 agent 已逐項獨立確認：`X-Real-IP` 可分裂登入 rate-limit bucket；guided completion persistence 會降級既有 `independent_passed`；review API 與 rollout query 可把任意 method／未到期自報事件及非 F1 session 當成 F1 study evidence。
+- Caddy 官方 reverse-proxy 契約確認：傳入 headers 預設原樣轉送，只有 `X-Forwarded-For/Proto/Host` 會由 Caddy 防 spoofing 處理；現行程式優先信任未清理的 `X-Real-IP`，因此第一項不是推測。
+- 純函式重現確認：固定 `X-Forwarded-For`、改三個 `X-Real-IP` 會得到三個登入 key；100 筆 arbitrary method session 與自報 day-7 event 可產生 100/100 day-7 evidence、missing 0。
+- Terra 提交 `5466642 fix: trust only proxy-owned rate limit address`：應用程式不再讀取 `X-Real-IP`，Caddy 明確剝除該 header，缺少可信 forwarded address 時使用穩定 shared `unknown` bucket。
+- Rate-limit Task 獨立驗收通過原始三組 spoof 反例及 9 項 targeted/deployment tests；同一 Caddy-observed address 共用一 bucket，不同可信 address 分離，工作樹乾淨。
+- Terra 提交 `1c321ce fix: preserve monotonic mastery on guided completion`：兩條 guided persistence route 共用 `guidedCompletionMasteryData()` 與既有 `nextMasteryState`，不再直接覆寫 durable mastery state。
+- Mastery Task 獨立驗收通過 null/not_started/guided/needs_remediation/independent 狀態矩陣與 8 項 route/state tests；`guidedCompletedAt`、`independentPassedAt` 均保持，工作樹乾淨。
+- 進一步核對 locked plan 發現 review page 的 `correct` 是學習者自我回報，而企劃要求 day-7 unseen transfer variant；因此修正方向必須讓 rollout evaluator 只接受伺服器可驗的 F1 transfer evidence，不能只檢查 methodSlug 或 due date 後繼續信任 client boolean。
+- Terra 提交 `edfdbbf fix: require verified F1 rollout evidence`：review API 驗 method/mastery/due date 並寫入 server-owned `self_report` provenance；DB gate adapter 限定 F1 sessions，且在沒有 objective transfer-session linkage 時一律回報 day-7 missing。
+- Rollout P1 獨立驗收：100 人偽證矩陣得到 control 20/50、AI 30/50，但 day-7 兩組皆 0/0、missing 各 50，最終 `keep_opt_in`；39 targeted tests 與 fixture exits `0/2/3/3/2/2` 全符契約。
+- 殘餘產品缺口明確化：真正能支援 default-on 的 day-7 unseen transfer workflow 尚未實作；目前是安全地阻止推出，不是宣稱已有觀察證據。
+- 三個 P1 合併後完整品質電池通過：45 test files／184 tests、lint、typecheck、build、audit 0 vulnerabilities、Prisma validate、offline 200-case eval 全綠；清理 artifact 後工作樹乾淨。
+- Terra 對 `5314ca1..edfdbbf` 唯讀複驗結論為 `NO P0/P1 FINDINGS`，三個原始 P1 均關閉，未發現 event-schema consumer 的 P0/P1 mismatch。
+- Terra 建議新增 relational `ReviewAttempt` 與 persisted `practiceMode=review` session；主 agent 接受此資料模型方向，但拒絕 variant 耗盡後隨機重用。
+- 實際檢查確認 F1 checkpoint 三題 `robots-map`、`network-header`、`method-gate` 都只有 A/B；checkpoint、Day 1、Day 7 要各自 unseen 至少需要三個真實 variants。因此先拆出 C variant 提交，再做 ReviewAttempt；耗盡必須 fail closed。
+- Terra 提交 `82f5b51 feat: add F1 third assessment variants`：僅三個 F1 checkpoint 增加 C，其他 assessed challenges 仍維持 A/B；C 分別使用 `/archive-map`、`/headers` + `x-trace-flag`、`DELETE /vault` 的實際 lab 行為。
+- C-variant Task 獨立驗收通過：逐題 metadata 範圍正確，3 files／15 tests 通過，測試直接啟動 learner-facing `web-lab/server.mjs` 並從每個 C variant 的隱藏路徑取得 Flag；`git diff --check` 通過且工作樹乾淨。
+- Terra 提交 `4a4dfc6 feat: verify delayed review transfer assessments`：新增 relational `ReviewAttempt`、Day 1／Day 7 due 與 unseen 選題、server Flag 完成、explicit incorrect finish、無提示 UI、solution suppression、session-bound lab hydration，以及 rollout 的 F1 objective provenance gate。
+- ReviewAttempt Task 主驗收通過：獨立 hostile matrix 9/9；49 test files／215 tests、lint、typecheck、production build、audit 0 vulnerabilities、Prisma validate、offline Tutor 200 cases、diff check 全綠，清理 artifact 後工作樹乾淨。
+- 全部 9 份 migration 已由 SQLite in-memory 依序實際套用；`ReviewAttempt` 得到 10 欄、5 索引、3 外鍵。Prisma CLI 對新空庫的 `migrate deploy` 與 `db push` 在本機皆於建立 DB 前回無細節 `Schema engine error`，故 Prisma CLI migration gate 仍標記環境未驗證，不偽稱通過。
+- Rollout 正向證據已可接受 checkpoint A → Day 1 B → Day 7 C；提早、未知／重用 variant、event linkage 錯配、矛盾 outcome 與 self-report-only 均回到 missing/fail-closed。Docker、live AI 與真實人類研究仍未驗證。
+- Terra 對 `82f5b51..4a4dfc6` 唯讀複驗找到 2 個 P1，主 agent 均獨立重現：同一參與者完成兩個有效 F1 Day 7 方法時，`validReviews.length !== 1` 會把資料丟成 0/0 missing；incorrect finish 先 terminalize 後，stale correct-Flag submit 仍回 200 並準備寫入 correct attempt，造成 terminal outcome 與 attempt 衝突。
+- Multi-method 重現使用兩個真實 F1 mapping、各自 checkpoint A → Day 1 B → Day 7 C，實際輸出 `numerator=0, denominator=0, missing=1`。競態 RED 測試期望 losing correct submit 回 409 且不寫 attempt，實際收到 200；暫時測試已移除且工作樹恢復乾淨。
+- Terra 提交 `bc014e8 fix: keep review outcomes consistent`：Day 7 改為對不同 F1 method 的 verified events 全數聚合，重複同 method 或任一 malformed record 仍整體 fail closed；review terminalization 改為 `won`／`same`／`opposite` CAS，opposite loser 在寫 Flag attempt/event 前回穩定 409。
+- 兩 P1 主驗收通過：真實兩方法 A/B/C fixture 全對為 2/2、混合為 1/2；52 focused tests與49 files／223 full tests通過。lint、typecheck、build、audit 0、Prisma validate、offline Tutor 200 cases、diff check全綠，artifact清理後工作樹乾淨。
+- Terra 對 `4a4dfc6..bc014e8` 唯讀複驗結論為 `NO P0/P1 FINDINGS`；CAS、rollback boundary、same/opposite retry、multi-method aggregation及既有 first-attempt/safety semantics 均未見高風險回歸。Prisma 空庫 engine 仍是相同環境限制。
+- 後續企畫差距 audit 派給 Terra 時，CLI 在開始前回報 usage limit，重置時間為 `2026-07-25 11:50 AM`；沒有修改檔案。主 agent 依 project-analysis 規範完成唯讀重排。
+- 下一個最高價值 code gap 位於 `src/app/api/admin/learning/export/route.ts`：只查 `review_completed` self-report、未查 `ReviewAttempt/verified_transfer`；查詢未限 F1 sessions；`firstCorrectFlagAt` 固定 `null`；`assignedMethodCount` 固定 17；未實作企畫要求的 5/hour/admin persistent limit。
+- 暫時 RED 重現證實：單一 client self-report `{ intervalDays: 7, correct: true, evidenceSource: self_report }` 會使 CSV `day7_pass` 輸出 `1`，而不是缺證據空值。暫時測試已移除、工作樹乾淨。
+- 第二順位：`src/app/admin/learning/page.tsx` 只顯示人數／完成數，未顯示企畫要求的 rate numerator/denominator、Wilson interval、median time、remediation distribution 與完整 missing data。
+- 第三順位：`src/content/learning-methods.ts` 仍由一個通用模板展開 17 方法；所有方法共享同一 common mistake、remediation 與四級 fallback，未落實 Appendix A 的逐方法精確 seed。現有 completeness test 只檢查數量與欄位存在。
+- 保守重評：Phase 1 因真實 C variants 與 objective delayed review 從 16 提升到 18；Phase 0=21、Phase 2=20、Phase 3=18 不變，總分 77/100。Phase 3 暫不提升，直到 export 不再接受 self-report。正式 Gate 仍為 0/4。
+- Admin export 已由 `2dd88c7` 改為只接受 verified F1 `ReviewAttempt` + terminal `verified_transfer`；client `review_completed/self_report` 不再查詢或計分，F2+ session/mastery/checkpoint/attempt 不會污染 F1 指標，first correct/start/completion 皆採 deterministic time+id。
+- 匯出具有 explicit study allowlist、HMAC pseudonym、privacy-minimal Prisma select、`Cache-Control: no-store` 與 per-admin 5/hour persistent limit；root 驗收另促成 `f6dce4a` 的 ambiguous prior variant fail-closed 與 `6466d63` 的 atomic rate-limit CAS。
+- Task 28 最終 root 證據為 23/23 focused、49 files/244 full tests、lint、typecheck、Prisma validate、production build、offline Tutor 200 cases及 diff/status 全綠；Docker/Compose、live AI、human study/signoff 仍未驗證。
+- 依先前明列的暫扣條件，verified export 完成後 Phase 3 由 18 提升到 19，總分由 77 提升到 78/100；正式 Gate 仍為 0/4，成果仍未合併 main。
+- 同日最新 registry audit 漂移：`npm audit --omit=dev` 回報 Next.js/PostCSS/Sharp 共 3 個 high production dependency groups，完整 audit 含 dev 為 12 high；commit 未變更依賴但當前 release gate 不能宣稱通過，應先修復再回到 admin dashboard。
+- Stable Next 16.2.12 實測仍解析 Sharp 0.34.5，production audit 保留 2 high；官方 registry 的 Next 16.3.0-preview.10 才支援 Sharp 0.35.3。實作因此 exact pin preview pair，未使用 unsupported override 或 `--force`。
+- `494ce70` + `58aadcd` 後 production tree 為 Next/eslint-config-next 16.3.0-preview.10、PostCSS 8.5.24、Sharp 0.35.3；`npm audit --omit=dev` 為 0，49 files/244 tests與連續 build通過且工作樹乾淨。
+- 殘餘供應鏈風險：Next 是 prerelease；完整 audit 還有 9 個只在 dev ESLint/minimatch/brace-expansion 鏈的 high，npm 建議 ESLint 10 major。此輪不以破壞性升級處理，正式 Gate 仍維持 0/4，總分維持 78/100。
+- `69d22b4` 新增 `queries.ts` 與 pure dashboard adapter；admin learning page 現在只載入 consented/non-withdrawn F1 domain evidence，Day1/Day7共用 verifiedReviewMetrics，且每個 rate 顯示 numerator、denominator、missing、rate與95% Wilson interval。
+- Dashboard 同時顯示兩組 cohort size、median guided-to-independent mastery time（含 observed/missing）、participant-total remediation 0/1/2/3+ buckets、overall completion與 invalid-group warning；不顯示 participant rows、訊息、raw reflection、Flag或憑證。
+- root 抓到 `69d22b4` 測試 fixture 的 explicit-any lint error，`d24cbdd` 修正後 lint 0 errors；序列 full 52 files/253 tests、build、production audit 0與clean status均通過。Phase 3由19提升到20，總分79/100；真實 study dashboard資料仍未驗證。
+- `49e6a38` 將 `learning-methods.ts` 的泛化模板替換為企畫書 canonical TypeScript block 的 17 筆精確 seed；production block 與計畫逐字比對為 172/172 行完全相同，title／lessonSlug／toolSteps 仍由對應 lesson 提供。
+- `learning-methods.test.ts` 以獨立的 17 筆 fixture 逐欄鎖定 purpose、signals、mistake、remediation、worked example、precheck 與四級 fallback；root 驗收為 focused 26/26、full 52 files/255 tests、lint 0 errors（1 既有 preview warning）、typecheck、Prisma validate、build、production audit 0、offline Tutor 200 cases及 clean status 全綠。Level 4 完整解答仍只由 server route 引用。
+- Appendix A 完成後 Phase 1 由 18 提升到 19，總分由 79 提升到 80/100；Docker/Compose、live AI、人類研究／簽署與 main 合併仍未驗證，正式 Gate 維持 0/4。
+- 下一個可程式化缺口是 Appendix B：現有 19 題 assessed A/B config 與企畫書精確矩陣大量不符，例如 `robots-map` B 使用 `/site-map` 而非 `/staff-archive`、`method-gate` B 使用 `/open` 而非 `/vault`、`capstone-chain` B 使用 `8442` 而非 `8422`；現有測試只驗至少三欄不同與能取得 Flag，未鎖定 exact matrix 或錯配 probe 必須失敗。
+- `85161e4` 將 19 題 assessed A/B objects 逐欄改為 Appendix B 精確 keys/values，web-lab handlers 同步消費該 schema；三個後加的 F1 C variants 以同一 handler schema 保留，不污染 A/B exact objects。
+- 新 real-lab coverage 以 per-challenge/per-variant probes 啟動 58 個 matching instances（38 assessed A/B、17 guided、3 F1 C），並對 19 題各跑 A→B、B→A 共 38 個 opposite probes；root 重跑 8/8 focused 與 52 files/256 full tests 全綠，錯配結果的 body 與所有 response headers 均不含當前 Flag。
+- Task 32 其餘驗收為 lint 0 errors（1 既有 preview warning）、typecheck、Prisma validate、production build、production audit 0、offline Tutor 200/200、diff/status clean。Phase 1 由 19 提升到 20，總分 81/100；Docker/Compose 與其他外部 Gate 仍未驗證。
+- Task 33 唯讀 audit 對 Phase 1 十項門檻跑 12 files/74 focused tests：前四項已有直接證據；guided reflection 與 checkpoint persistence 仍缺 route/service 級完整測試；checkpoint Tutor/hint 423 與 remediation unseen variant 各有明確違規；AI-off F1 workflow 尚無可執行驗收腳本；Docker gate 仍屬外部未驗證。
+- root 獨立確認最高順位缺口：`chooseVariant()` 在 unseen 為空時回退全部 ids，且現有 test 明確期待重用；`startCheckpoint()` 直接使用此 selector，會在補強後重發已看過解析的題目，違反 Phase 1 completion review。ReviewAttempt 已採 `review_variant_exhausted` fail-closed，但 checkpoint 尚未採相同邊界。
+- Phase 1 分數維持 20/25、總分維持 81/100，直到上述明確違規修正並驗收；Task 34 將以 checkpoint-only strict unseen selector 與 transaction 前置選題修正，不改 guided/capstone 的一般 selector 行為。
+- `3340736` 新增 checkpoint-only `chooseUnseenVariant`，所有 pending 題目先完成 unseen preflight，之後才建立 CheckpointAttempt、ChallengeSession 與 `checkpoint_started`；任何一題耗盡即丟 `assessment_variant_exhausted`，三類寫入均為零。一般 `chooseVariant` 的 guided/capstone fallback 保持不變。
+- root 驗收證明 active attempt 在 preflight 前冪等返回、已掌握方法排除、failed/completed/assisted 歷史皆算 seen；focused 12/12、full 53 files/266 tests、lint 0 errors（1 既有 preview warning）、typecheck、Prisma、build、production audit 0、offline Tutor 200/200與 clean status 全綠。
+- Phase 1 completion criterion 8 由 failing 更新為 verified，Phase 1 由 20 提升到 21，總分 82/100；下一步釐清 criterion 7 的 Tutor/hint 423 定義，避免直接把 conversation-not-found 404 全域改為 423 而造成資源存在性語意回歸。
+- `0add6ed` 新增共用 assessment-lock response，對 owned active 的 independent/capstone/review session，在 hint、Tutor create/message、Tutor give-up 與 direct session give-up 一律回相同 `assessment_locked` 423；missing、foreign、inactive 等不可揭露資源仍維持 404。
+- 13 項直接 POST/service matrix 證明 423 分支不呼叫 provider、rate limit、AI budget、message/hint/session/conversation writes 或完整解答；root 最終驗收為 54 files/279 tests、lint 0 errors（1 既有 preview warning）、typecheck、Prisma、build、production audit 0、offline Tutor 200/200與 clean status。
+- Phase 1 criterion 7 更新為 verified，Phase 1 由 21 提升到 22，總分 83/100。仍待本機閉環的是 guided completion 事件、checkpoint persistence 與完整 AI-off F1 workflow；Docker Gate 另屬外部未驗證。
+- `2b77794` 抽出 `completeGuidedSession()`，以 `ChallengeSession(id, active, guided)` 的 `updateMany` CAS 宣告唯一完成者；只有 winner 更新 monotonic mastery 並寫入 `guided_completed`，Flag→反思與反思→Flag 都保持 `flag_submitted`／`guided_completed` 的正確順序與唯一性。
+- 12 項 route/state 測試涵蓋三欄反思、兩種完成順序、完成後重試、兩種 stale-active 競態、非 guided 404、禁止事件與 mastery monotonicity。root 驗收 focused 12/12、重跑 full 54 files/286 tests、lint 0 errors（1 既有 warning）、typecheck、Prisma、build、production audit 0、offline Tutor 200/200 與 clean status 全綠；首次 full run 的單一 lab cold-start timeout 在單測及完整重跑均通過，判定為環境時序偶發。
+- Phase 1 criterion 5 更新為 verified，Phase 1 由 22 提升到 23，總分 84/100。下一個本機缺口是 Checkpoint pass/fail persistence 與 terminal concurrency；完整 AI-off F1 workflow 及 Docker Gate 仍待後續。
+- `bfdf980` 以 `CheckpointAttempt(id,userId,active)` 的 `updateMany` CAS 宣告唯一 terminal winner；pass evidence 同時限制 `userId`、`challengeSessionId` 與 `correct=true`，成功與未解 session 統一 terminal 化，attempt 的 status/completedAt/activeKey、mastery 與事件均位於同一 transaction。
+- `checkpointMasteryData()` 沿用既有 state machine；fail 不會降級既有 `independent_passed`、清空 `independentPassedAt` 或重複增加 remediationCount。12 項 stateful service tests 覆蓋 F1 all-pass/mixed、wrong session/user evidence、completed-without-evidence、retry、兩種 stale race、missing/foreign/inactive、unit_completed 與 event failure rollback。
+- root 驗收 focused 6 files/35 tests、full 55 files/298 tests、lint 0 errors（1 既有 warning）、typecheck、Prisma、build、production audit 0、offline Tutor 200/200 及 clean status 全綠。Phase 1 criterion 6 更新為 verified，Phase 1 由 23 提升到 24，總分 85/100；剩餘本機條件為 AI-off F1 workflow，Docker 仍是外部未驗證。
+- `7f9f89f` 新增 `verify:f1-ai-off` 與真 HTTP workflow test；root 初驗發現它依賴全域 Android sqlite3、未保存 guided 階段 DB snapshot，且 timeout cleanup 可能遺留 child process，因此退修而未直接計分。
+- `a27d9a7` 改用專案 Prisma runtime 建隔離 DB、加入 guided／first checkpoint／remediation 即時 mastery snapshots、running LabInstance fixture、signal/process-tree cleanup 與實際 termination test；條件失敗時 command exit non-zero，summary 明確標示 `dockerVerified:false`、`runnerExercised:false`。
+- root 親跑 command 得到全部 invariants=true；workflow 3/3（含無 sqlite3 與終止清理）、full 56 files/301 tests、lint 0 errors（1 既有 warning）、typecheck、Prisma、build、production audit 0、offline Tutor 200/200、無 temp DB/process 殘留且 status clean。Phase 1 criterion 9 更新為 verified，本機實作覆蓋 Phase 1=25/25、總分 86/100；Docker completion gate 仍未驗證，所以正式 Gate 維持 0/4。
+- Task 39 audit 將 Phase 2 的剩餘缺口限定為 live OpenAI 200-case gate，Phase 3 限定為 20/100 真人研究與具名簽署；這些都不能由程式生成。Phase 0 仍缺 Docker topology/runtime、production schema engine 與完整 gate，但 rate-limit restart 和 backup upgrade 原先沒有直接 evidence。
+- `d0397e7` 新增 `verify:database-recovery`：從倒數第二個 committed migration 建 predecessor DB，寫入 User/Session/RateLimit rows，做 byte-for-byte 冷備份/還原，套用 current migration SQL，再以同一 DB 啟動/停止兩次真 Next HTTP，cookie session 與 429 limiter 均保持。
+- root full test 首次發現 OS 分配 Fetch/Next 禁用 port 1719，退修後 `07867c3` 新增共用 forbidden-port allocator；再因 `.d.mts` explicit any 造成 lint error 退修，`1f51eb6` 改成精確 listener 介面。最終 root 驗收 focused 7/7、full 58 files/305 tests、lint 0 errors（1 既有 warning）、typecheck、Prisma、build、audit 0、offline Tutor 200/200、clean status 全綠。
+- 此 verifier 證明 committed SQL/cold recovery 與真 app restart，但本機 `prisma migrate deploy` 仍可重現空白 schema-engine error，且沒有 Docker；因此 Phase 0 只保守由 21 提升到 22，總分 87/100，正式 Gate 維持 0/4。

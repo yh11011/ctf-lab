@@ -1,0 +1,99 @@
+# 執行進度
+
+## 2026-07-17
+- 已讀取 project-analysis 與 planning-with-files-zht 技能規範。
+- 已確認工作區原先不存在規劃追蹤檔案。
+- 已建立本次評估的計畫、發現與進度檔案。
+- 已掃描 78 個工作區檔案並定位總控計畫、設計規格與四份 Phase 子計畫。
+- 已建立四個 Phase 各占 25 分的門檻評分規則。
+- 發現並改以 `codex/ctf-platform-implementation` 現有工作樹做主要實作驗證，同時保留 main 尚未合併的交付判定。
+- 已完成非 Docker 的全域 Gate、離線 200 案例 eval 與 4 個關鍵缺口的最小重現。
+- 已重新執行最終驗證：lint、typecheck、67 tests、build、audit、offline tutor eval、diff check 全部 exit 0；清理由 typecheck 產生的未追蹤 `tsconfig.tsbuildinfo` 後，實作工作樹恢復乾淨。
+- 已完成 65/100 評分與 0/4 發布 Gate 判定。
+- 使用者表示後續 AI 已依修正 prompt 完工；開始新一輪驗收，基準 commit 為 `040febf`。
+- 已比較 `040febf..902b0cd`：2 commits、6 files、95 insertions、9 deletions。
+- 已執行 Tutor 精準測試與原始缺口重現；原始 Cookie/HTML 缺口已修正，但發現一般 JSON headers bypass。
+- 已依 systematic-debugging 完成根因定位：漏網模式是 JSON/JS 形式的通用 headers 容器；raw request/header 與已知敏感欄位皆正常 fail-closed。
+- 已完成全域驗證：71 tests、lint、typecheck、build、audit、Prisma validate、offline 200 eval 與 diff check 通過；清除驗證產生的 `tsconfig.tsbuildinfo` 後工作樹乾淨。
+- 驗收結論為 changes requested；Phase 2 增加 1 分，總分由 65 更新為 66，Gate 仍為 0/4。
+- 使用者改採自動迭代工作流；已確認本機 Codex CLI 0.144.5 可用，預設模型為 `gpt-5.6-terra`。
+- 已派發第一輪 Terra Task；Terra 產生 commit `60ae864`。
+- 獨立驗收發現 JSON array、const headers 與 Headers constructor bypass；準備自動派發第二輪修正。
+- 第二輪 Terra 產生 commit `36e0c99`，原先三個反例均已關閉。
+- 獨立驗收新增 `HeadersInit` tuple-array 案例，確認 constructor 與 assignment 仍可繞過；準備派發第三輪修正。
+- 第三輪 Terra 產生 commit `b440dd7`，主要 tuple-array 缺口已關閉。
+- 獨立擴充測試發現靜態 backtick template literal 仍可繞過；準備派發第四輪最小修正。
+- 第四輪 Terra 產生 commit `18c2215`；額外反例與完整非 Docker 驗證全數通過，Tutor safety Task 驗收完成。
+- 已讀取 Phase 3 Task 1、metric types、learner metric、checkpoint completion、admin export 與 Prisma attempts relation，準備派發 deterministic first-attempt evidence 修正。
+- Terra 完成 commit `b824a61`；獨立 targeted/adversarial/full verification 通過，Phase 3 Task 1 metric 缺口驗收完成。
+- 已讀取 Phase 3 Task 7、rollout evaluator、TutorMessage/StudyParticipation schema、health/eval leak 邏輯；準備派發 rollout evidence fail-closed 修正。
+- Terra 首輪因 15 分鐘上限留下完整未提交變更，續接後產生 commit `a844536`。
+- 獨立驗收基本 fixtures 通過，但重現 nullable safety fail-open、跨 session first-attempt 不一致及 payload detector false positive/negative；準備退回第二輪。
+- 第二輪 Terra 產生 `e7f9199` 並關閉三個反例；獨立驗收再發現 fixture omitted counter 形成 `undefined` 時仍 fail-open，準備第三輪最小修正。
+- 第三輪 Terra 產生 `535a19f`；targeted、CLI、119 tests 與完整非 Docker 驗證通過，Phase 3 Task 7 驗收完成。
+- 已讀取 Phase 3 Task 6、reflection export/import scripts、schema、package scripts與 gitignore；準備派發具名人工核准與 blinded import integrity 修正。
+- Terra 產生 `c347023`；targeted/adversarial/full verification通過，Phase 3 Task 6 reflection scoring驗收完成。
+- 已讀取 register page/API、env validation、compose、production examples、public-beta verifier與未簽 checklist；準備派發 public registration default-closed launch gate。
+- Terra 產生 `5314ca1`；獨立 registration policy 對抗矩陣與 26 項 targeted tests 通過。
+- 已完成最終全域驗收：42 test files／169 tests、lint、typecheck、build、audit、Prisma、offline 200-case eval 與 diff check 全數通過，實作工作樹乾淨。
+- 已完成本輪五個程式層高風險缺口的自動派發→驗收→退修循環；實作覆蓋分更新為 75/100，發布 Gate 仍為 0/4。
+- 後續剩餘阻塞均需外部環境或人工證據：Docker/Compose 與演練、live AI eval、20/100 人研究、launch checklist 簽署，以及是否合併實作分支的使用者決策。
+- 使用者要求繼續自動循環；下一步依總控計畫派發 Terra 全分支唯讀 differential review，尋找仍未發現的 P0/P1 問題，再由主 agent 獨立重現。
+- Terra 唯讀 review 完成，找到 3 個高信心 P1；主 agent 已以來源文件、呼叫鏈及純函式反例確認三項均成立，準備依序採 strict TDD 修正。
+- Terra 產生 `5466642`；主 agent 重跑 hostile-header matrix、9 項相關測試與 diff/status，rate-limit proxy trust P1 驗收完成。
+- Terra 產生 `1c321ce`；主 agent 重跑五狀態 monotonic matrix、兩條 route entry order 與 8 項 targeted tests，mastery persistence P1 驗收完成。
+- Terra 產生 `edfdbbf`；主 agent 重跑 100 人 self-report 偽證矩陣、39 項 targeted tests及六組 CLI exit，rollout evidence P1 驗收完成。
+- 三修正完整驗證為 45 files／184 tests及所有非 Docker gate 全綠；Terra 唯讀複驗回報無 P0/P1，清理其 typecheck artifact 後工作樹乾淨。
+- 自動循環轉入下一個可實作缺口：先由 Terra 唯讀設計企畫要求的 objective day-7 unseen transfer workflow，再由主 agent驗收後派發實作。
+- Terra 完成唯讀設計；主 agent 發現 A/B 數量不足以滿足三次 unseen 評量，將實作拆成 F1 C-variant 與 ReviewAttempt 兩個獨立任務。
+- Terra 產生 `82f5b51`；主 agent 驗證三個 F1 checkpoint 為 A/B/C、其他 assessed challenges 仍為 A/B，並以 15 項測試實際啟動 lab 探測所有 C 變體，Task 22 驗收完成。
+- 自動循環進入 ReviewAttempt objective transfer workflow：將以 server-verified Flag attempt 取代 client self-report，並要求 unseen variant、到期條件、唯一 linkage 與 rollout fail-closed provenance。
+- Terra 首輪 ReviewAttempt 實作因 15 分鐘上限留下未提交變更；主 agent 跑 35 focused tests 後發現 lint explicit-any、active-review 解答洩漏與 stale lab/session 配對，交回同一 Terra 續接。
+- Terra 續接產生 `4a4dfc6`；主 agent 完成 9 項 hostile evidence matrix、49 files／215 tests及完整非 Docker 電池，並以 SQLite in-memory 套用 9/9 migrations，Task 23 驗收完成。
+- Prisma CLI 空庫 migration 因本機 Schema engine error 未能直接實跑，已明確保留為環境限制；實作工作樹目前乾淨。
+- 下一步自動派發 Terra 對 `82f5b51..4a4dfc6` 進行唯讀 differential review，優先尋找權限、競態、evidence integrity、variant 隔離與 UI server-state bypass 的 P0/P1。
+- Terra 唯讀複驗回報 2 個 P1；主 agent 以真實 multi-method A/B/C fixture 與暫時 route RED test 確認兩項均成立，暫時檔已移除、工作樹乾淨。
+- 自動循環將同輪修正 Day 7 多方法事件級聚合與 correct-vs-finish terminal atomic claim，避免 gate 永遠 missing 及矛盾持久化。
+- Terra 產生 `bc014e8`；主 agent 重跑兩方法 A/B/C fixture、52 focused tests與完整 223-test 非 Docker 電池，確認 multi-method aggregation 與 terminal CAS 兩 P1 關閉。
+- 下一步對 `4a4dfc6..bc014e8` 做短版唯讀複驗，特別檢查 CAS winner finalization、same/opposite retry、transaction rollback 與透明 rate aggregation。
+- Terra 唯讀複驗 `bc014e8` 回報無 P0/P1，52 focused tests與 diff/status 均乾淨；Task 26 完成。
+- 自動循環轉入企畫差距重排：僅尋找仍可由程式實作的缺口，外部 Docker/live-AI/human-study/簽署證據保持未驗證。
+- Terra 差距 audit 在開始前因本機 CLI usage limit 終止，明示 2026-07-25 11:50 後才可再用；沒有任何實作變更。
+- 主 agent 依 project-analysis 完成唯讀差距重排，並以暫時 RED test 重現 admin CSV 接受 self-report 的研究污染；測試已移除，工作樹乾淨。
+- 下一個提示詞已定稿方向：verified F1-only ReviewAttempt export、deterministic first correct Flag、忽略 self-report、5/hour/admin persistent limit、嚴格 privacy/query tests，一個可回退提交。受 Terra 額度限制尚未實際派發。
+- 2026-07-29 確認 Terra CLI 額度已恢復、實作分支仍乾淨且基準為 `bc014e8`；Task 28 改為進行中並依既定自動派發／驗收流程續作。
+- Terra 產生 `2dd88c7 fix: harden verified learning export`：匯出只採 relational `ReviewAttempt` + `verified_transfer`，F1-only 查詢、deterministic milestone/first correct、study allowlist 與 5/hour/admin persistent limit 均完成。
+- 主 agent 獨立紅燈發現共享 helper 對缺少 prior timestamp 的 variant reuse 會 fail open；Terra 以 `f6dce4a fix: keep verified variant history fail closed` 恢復舊 rollout 的保守語意並補 later-record 反向案例。
+- 主 agent 審查共享 persistent limiter 發現先讀後無條件 increment 可回傳 `allowed=true, remaining=-1`；Terra 以 `6466d63 fix: make persistent rate limits atomic` 改為 guarded `updateMany` CAS、safe create/reset race 與 error fail-closed。
+- Task 28 最終驗收通過：focused 23/23、full 49 files/244 tests、lint、typecheck、Prisma validate、production build、offline Tutor 200 cases、diff check；artifact 清除後實作工作樹乾淨。
+- `npm audit --omit=dev` 在 2026-07-29 新回報 3 個 high production dependency groups（Next.js、PostCSS、Sharp）；完整 audit 含 dev 為 12 high。此為新 release blocker，未由 Task 28 引入，轉為 Task 29 優先修復。
+- Task 29 stable-path 實測：Next 16.2.12 雖將 PostCSS 解到 8.5.24，仍受支援範圍限制使用 Sharp 0.34.5，production audit 保留 2 high；不可用 unsupported Sharp override 假清零。
+- Terra 產生 `494ce70 chore: update vulnerable production dependencies`，exact pin aligned Next/eslint-config-next 16.3.0-preview.10，解析 PostCSS 8.5.24、Sharp 0.35.3；`npm audit --omit=dev` 為 0。完整 audit 尚有 9 個 dev-only ESLint/minimatch/brace-expansion high，需 ESLint 10 major，未強制升級。
+- root build 發現 preview 每次會生成 `next-env.d.ts` root-params reference；Terra 以 `58aadcd chore: track Next preview type roots` 納入，連續兩次 build 均不再產生 tracked diff。
+- Task 29 root 驗收通過：49 files/244 tests、lint 0 errors（1 warning）、production audit 0、resolved tree與工作樹乾淨。Pinned prerelease 仍是明示風險，不能據此宣稱 Public Beta release gate 通過。
+- Terra 產生 `69d22b4 feat: expose transparent learning aggregates`：新增 F1-bounded privacy-minimal query、pure dashboard adapter與研究證據控制台，顯示 group sizes、n/d/missing、Wilson interval、median mastery time、remediation buckets、completion及 invalid-group warning。
+- root 驗收發現新 dashboard fixture 使用 explicit `any` 導致 lint error；Terra 以 `d24cbdd test: type dashboard fixtures safely` 改為 Prisma-compatible named fixture type，產品行為未變。
+- full test 首次並行驗證因 Windows/Node cold child startup 讓 `robots-map:a` health 超過 10 秒；加入暫時標籤定位後手動同環境 health=200，暖機單測4/4、序列 full 52 files/253 tests全綠，診斷改動已完全移除。
+- Task 30 最終 root 驗收：dashboard focused 9/9、lint 0 errors（1 preview warning）、full 253/253、typecheck、Prisma、build、production audit 0、offline Tutor 200及 clean status。Phase 3保守提升到20/25，總分79/100。
+- Terra 產生 `49e6a38 feat: curate exact learning method seeds`；root 確認 production seed block 與企畫書 172 行逐字相同，獨立 golden fixture 非由 production 反推，focused 26/26、full 255/255 與完整非 Docker 電池全綠，Task 31 完成。
+- Appendix A 補齊後 Phase 1 保守提升至 19/25，總分 80/100；正式 Gate 仍為 0/4。
+- 自動循環轉入 Task 32：以 Appendix B 的 19 題 exact A/B matrix 為唯一真相，先建立逐欄 golden 與 wrong-probe RED tests，再同步 server config、lab handlers 與 executable probes；既有 F1 C variants 必須保留且不改語意。
+- Task 32 首次 Terra 命令於 background build 階段碰到 15 分鐘上限，四檔修改完整保留；續接同一 session 後產生 `85161e4 feat: align assessed variants with appendix b`。
+- root 重新驗收 real-lab 8/8、full 256/256 與完整非 Docker 電池；19×2 matching、38 opposite body/header no-leak、17 guided 與3個 F1 C 全部通過，Task 32 完成。
+- Phase 1 保守提升到 20/25，總分 81/100；自動循環進入 Task 33，重新稽核 Phase 1 剩餘可程式化 Gate，外部 Docker、人類流程不納入虛假完成。
+- Terra 完成 Task 33 唯讀 audit，工作樹保持 `85161e4` clean；12 files/74 focused tests 通過，但識別 checkpoint Tutor/give-up 423 與 exhausted variant reuse 兩項 completion-review 違規。
+- root 讀取 `variant-selection.ts`、`checkpoints.ts` 與現有 test 確認重用行為成立；Task 34 將先修 checkpoint exhausted variant fail-closed，要求選題全部完成後才建立 attempt/session/event，避免任何部分副作用。
+- Terra 產生 `3340736 fix: fail closed exhausted checkpoint variants`；root 重跑 selector/checkpoint 12/12、full 266/266 與完整非 Docker 電池，確認 exhausted 零寫入、active attempt 冪等與一般 selector 不變，Task 34 完成。
+- Phase 1 提升至 21/25、總分 82/100；Task 35 轉向 Checkpoint Tutor/hint 423 邊界，先做 route/service 語意重現再派修正。
+- Terra 產生 `0add6ed fix: lock checkpoint tutor entry points`；root 重跑 13 項 ownership/mode matrix、full 279/279 與完整非 Docker 電池，確認 non-guided active=423、missing/foreign=404 且鎖定路徑零副作用，Task 35 完成。
+- Phase 1 提升至 22/25、總分 83/100；Task 36 轉入 guided Flag＋三欄反思的雙順序、重試與事件唯一性持久化驗收。
+- Terra 產生 `2b77794 fix: make guided completion event atomic`；root 驗證兩種完成順序、完成重試與 stale-active 競態都只產生一次 mastery／`guided_completed`，focused 12/12、完整重跑 286/286 與全套非 Docker 電池通過，Task 36 完成。
+- Phase 1 提升至 23/25、總分 84/100；Task 37 轉入 Checkpoint pass/fail 的 server-evidence、monotonic mastery、terminal CAS 與事件唯一性驗收。
+- Terra 產生 `bfdf980 fix: make checkpoint completion atomic`；root 驗收 35/35 focused、298/298 full 與完整非 Docker 電池，確認 user/session-bound correct evidence、terminal CAS、monotonic mastery、retry/race exactly-once 及 transaction rollback，Task 37 完成。
+- Phase 1 提升至 24/25、總分 85/100；Task 38 轉入 AI 完全關閉的 F1 guided→reflection→checkpoint fail→remediation→unseen retry pass 可執行驗收。
+- Terra 先提交 `7f9f89f`，root 因全域 sqlite3 依賴、缺少 guided 中間快照及 cleanup 邊界退修；`a27d9a7` 補成可攜 Prisma bootstrap、三段 DB snapshot、running lab fixture 與 termination cleanup test。
+- root 親跑真 HTTP AI-off workflow、3/3 focused、301/301 full 與完整非 Docker 電池，確認無 Tutor/AI record、敏感資料、temp DB 或殘留 process，Task 38 完成。Phase 1 本機實作覆蓋提升至 25/25、總分 86/100；Docker 正式 Gate 仍未驗證。
+- Task 39 進入 Phase 0／2／3 剩餘缺口重稽核，只選可由程式與測試閉環的最高價值項目，外部 live AI／真人研究／具名簽署保持未驗證。
+- Terra 以 `d0397e7` 建立 database recovery/restart verifier；root 完整測試捕獲隨機 port 1719 被 Next 拒絕，再退修 `07867c3` 共用 safe-port allocator，並以 `1f51eb6` 修正新增 declaration 的 lint error。
+- root 最終驗收 recovery command、兩個 HTTP verifier、safe-port focused 7/7、full 305/305 與完整電池；Task 39 完成。Phase 0 保守升至 22/25、總分 87/100；production migrate-deploy、Docker、live AI與真人 gates仍未驗證。
+- Task 40 轉入唯一既有 lint warning：以 Next client router 取代 `window.location.assign`，鎖定 ReviewAction 內部導航與錯誤行為不回歸；此項不預先加分。

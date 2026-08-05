@@ -60,7 +60,7 @@ When Nginx is the public reverse proxy, use `APP_PORT` and `RUNNER_PORT_BIND` as
 
 ## CI/CD (GitHub Actions)
 
-`.github/workflows/ci.yml` 會在所有指向 `main` 的 Pull Request 與 `main` 推送時執行測試、production build 和 Docker image build。`.github/workflows/deploy.yml` 會在 `main` 通過合併後，以 SSH 將該 commit 發佈到 Docker 主機；也可在 Actions 頁面手動執行。
+`.github/workflows/ci.yml` 會在所有指向 `main` 的 Pull Request 與 `main` 推送時執行測試、production build 和 Docker image build。當 `main` 的一次推送（包含合併與直接推送）通過 CI 後，`.github/workflows/deploy.yml` 才會以 SSH 發佈該 commit 到 Docker 主機；沒有可繞過 CI 的手動部署觸發。
 
 首次啟用部署前，在 GitHub repository 的 `Settings > Environments > production` 建立 production environment，並設定以下 Secrets：
 

@@ -4,46 +4,46 @@
 找出專案企劃書，將其中可驗證的需求逐項對照目前程式碼、設定、測試與實際執行結果，產出有證據的完成度評分與缺口清單。
 
 ## 階段
-- [complete] 1. 掃描專案與定位企劃書
-- [complete] 2. 萃取企劃需求與建立評分規則
-- [complete] 3. 對照架構、功能、品質、安全與效能證據
-- [complete] 4. 執行建構、測試或其他可用驗證
-- [complete] 5. 計算分數並產出正式報告
-- [complete] 6. 驗收後續 AI 修正提交與五個阻斷問題
-- [complete] 7. 重跑完整驗證並更新評分
-- [complete] 8. 迭代修正並驗收 Tutor safety semantics
-- [complete] 9. 派發並驗收 Phase 3 Task 1 deterministic first-attempt metric
-- [complete] 10. 迭代修正並驗收 Phase 3 Task 7 rollout evidence gate
-- [complete] 11. 派發並驗收 Phase 3 Task 6 named-human reflection scoring
-- [complete] 12. 派發 Public Beta registration default-closed launch gate 給 Codex Terra
-- [complete] 13. 獨立驗收 registration gate 並更新企劃評分／剩餘阻斷項
-- [complete] 14. 由 Codex Terra 對完整實作分支執行唯讀 differential review
-- [complete] 15. 獨立重現 Terra 的 P0/P1 findings，成立者自動派發最小修正
-- [complete] 16. 修正並驗收 rate-limit proxy header 信任邊界
-- [complete] 17. 修正並驗收 mastery monotonic persistence 邊界
-- [complete] 18. 修正並驗收 F1 day-7 rollout evidence 邊界
-- [complete] 19. 對三個 P1 修正執行完整品質電池
-- [complete] 20. 由 Terra 唯讀複驗修正後分支，確認無剩餘 P0/P1
-- [complete] 21. 由 Terra 設計 objective day-7 unseen-transfer 最小實作方案
-- [complete] 22. 為 F1 checkpoint 題新增並驗收第三個真實 variant
-- [complete] 23. 實作並驗收 ReviewAttempt objective transfer workflow
-- [complete] 24. 由 Terra 對 C variants 與 ReviewAttempt 垂直切片執行唯讀 P0/P1 複驗
-- [complete] 25. 修正並驗收 multi-method Day 7 aggregation 與 terminal outcome race
-- [complete] 26. 由 Terra 唯讀複驗兩個 P1 修正並確認無回歸
-- [complete] 27. 重新比對企畫與實作分支，排序下一個可程式化缺口
-- [complete] 28. 修正並驗收 admin learning export 的 verified F1 evidence 與持久 rate limit
-- [complete] 29. 修正並驗收 production dependency audit 的 high-severity advisories
-- [complete] 30. 補齊並驗收 admin aggregate learning analytics dashboard
-- [complete] 31. 補齊並驗收 Appendix A 的 17 方法精確內容 seed
-- [complete] 32. 補齊並驗收 Appendix B 的 19 題 A/B 精確變體矩陣
-- [complete] 33. 重新稽核 Phase 1 剩餘可程式化 Gate 並實作最高價值缺口
-- [complete] 34. 修正並驗收 Checkpoint variant 耗盡時的 fail-closed 邊界
-- [complete] 35. 釐清並修正 Checkpoint 的 Tutor／hint server-side 423 邊界
-- [complete] 36. 補齊並驗收 guided Flag＋三欄反思的持久化事件契約
-- [complete] 37. 補齊並驗收 Checkpoint pass/fail 的持久化與併發一致性契約
-- [complete] 38. 建立並驗收 AI 完全關閉的 F1 端到端掌握流程腳本
-- [complete] 39. 重稽核 Phase 0／2／3 剩餘本機缺口並實作最高價值項目
-- [in_progress] 40. 清除 ReviewAction 的唯一 lint warning 並驗收內部導航行為
+- [x] 1. 掃描專案與定位企劃書
+- [x] 2. 萃取企劃需求與建立評分規則
+- [x] 3. 對照架構、功能、品質、安全與效能證據
+- [x] 4. 執行建構、測試或其他可用驗證
+- [x] 5. 計算分數並產出正式報告
+- [x] 6. 驗收後續 AI 修正提交與五個阻斷問題
+- [x] 7. 重跑完整驗證並更新評分
+- [x] 8. 迭代修正並驗收 Tutor safety semantics
+- [x] 9. 派發並驗收 Phase 3 Task 1 deterministic first-attempt metric
+- [x] 10. 迭代修正並驗收 Phase 3 Task 7 rollout evidence gate
+- [x] 11. 派發並驗收 Phase 3 Task 6 named-human reflection scoring
+- [x] 12. 派發 Public Beta registration default-closed launch gate 給 Codex Terra
+- [x] 13. 獨立驗收 registration gate 並更新企劃評分／剩餘阻斷項
+- [x] 14. 由 Codex Terra 對完整實作分支執行唯讀 differential review
+- [x] 15. 獨立重現 Terra 的 P0/P1 findings，成立者自動派發最小修正
+- [x] 16. 修正並驗收 rate-limit proxy header 信任邊界
+- [x] 17. 修正並驗收 mastery monotonic persistence 邊界
+- [x] 18. 修正並驗收 F1 day-7 rollout evidence 邊界
+- [x] 19. 對三個 P1 修正執行完整品質電池
+- [x] 20. 由 Terra 唯讀複驗修正後分支，確認無剩餘 P0/P1
+- [x] 21. 由 Terra 設計 objective day-7 unseen-transfer 最小實作方案
+- [x] 22. 為 F1 checkpoint 題新增並驗收第三個真實 variant
+- [x] 23. 實作並驗收 ReviewAttempt objective transfer workflow
+- [x] 24. 由 Terra 對 C variants 與 ReviewAttempt 垂直切片執行唯讀 P0/P1 複驗
+- [x] 25. 修正並驗收 multi-method Day 7 aggregation 與 terminal outcome race
+- [x] 26. 由 Terra 唯讀複驗兩個 P1 修正並確認無回歸
+- [x] 27. 重新比對企畫與實作分支，排序下一個可程式化缺口
+- [x] 28. 修正並驗收 admin learning export 的 verified F1 evidence 與持久 rate limit
+- [x] 29. 修正並驗收 production dependency audit 的 high-severity advisories
+- [x] 30. 補齊並驗收 admin aggregate learning analytics dashboard
+- [x] 31. 補齊並驗收 Appendix A 的 17 方法精確內容 seed
+- [x] 32. 補齊並驗收 Appendix B 的 19 題 A/B 精確變體矩陣
+- [x] 33. 重新稽核 Phase 1 剩餘可程式化 Gate 並實作最高價值缺口
+- [x] 34. 修正並驗收 Checkpoint variant 耗盡時的 fail-closed 邊界
+- [x] 35. 釐清並修正 Checkpoint 的 Tutor／hint server-side 423 邊界
+- [x] 36. 補齊並驗收 guided Flag＋三欄反思的持久化事件契約
+- [x] 37. 補齊並驗收 Checkpoint pass/fail 的持久化與併發一致性契約
+- [x] 38. 建立並驗收 AI 完全關閉的 F1 端到端掌握流程腳本
+- [x] 39. 重稽核 Phase 0／2／3 剩餘本機缺口並實作最高價值項目
+- [ ] 40. 清除 ReviewAction 的唯一 lint warning 並驗收內部導航行為 (in progress)
 
 ## 評分原則
 - 僅以目前工作區可觀察證據評分。

@@ -1,0 +1,104 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to production
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Configure deployment SSH key
+        env:
+          DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: |
+          test -n "$DEPLOY_SSH_PRIVATE_KEY"
+          test -n "$DEPLOY_SSH_KNOWN_HOSTS"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Create immutable release archive
+        run: |
+          release_sha="$(git rev-parse HEAD)"
+          git archive --format=tar.gz --output=release.tar.gz "$release_sha"
+          echo "RELEASE_SHA=$release_sha" >> "$GITHUB_ENV"
+
+      - name: Upload release
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          test -n "$DEPLOY_HOST"
+          test -n "$DEPLOY_PATH"
+          test -n "$DEPLOY_USER"
+          deploy_port="${DEPLOY_PORT:-22}"
+          ssh -p "$deploy_port" "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH/releases' '$DEPLOY_PATH/shared'"
+          scp -P "$deploy_port" release.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/releases/$RELEASE_SHA.tar.gz"
+
+      - name: Deploy and verify health
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          deploy_port="${DEPLOY_PORT:-22}"
+          ssh -p "$deploy_port" "$DEPLOY_USER@$DEPLOY_HOST" \
+            "DEPLOY_PATH='$DEPLOY_PATH' RELEASE_SHA='$RELEASE_SHA' bash -s" <<'REMOTE_SCRIPT'
+          set -euo pipefail
+
+          release_dir="$DEPLOY_PATH/releases/$RELEASE_SHA"
+          archive="$DEPLOY_PATH/releases/$RELEASE_SHA.tar.gz"
+          env_file="$DEPLOY_PATH/shared/.env"
+          compose=(docker compose --project-name whitehat-lab --env-file "$env_file" -f "$release_dir/docker-compose.yml")
+
+          test -f "$env_file"
+          rm -rf "$release_dir"
+          mkdir -p "$release_dir"
+          tar -xzf "$archive" -C "$release_dir"
+          rm -f "$archive"
+
+          "${compose[@]}" config --quiet
+          docker build -t whitehat-web-lab:latest "$release_dir/challenges/web-lab"
+          "${compose[@]}" up --build --detach --remove-orphans
+
+          set -a
+          . "$env_file"
+          set +a
+          health_url="http://${APP_BIND:-127.0.0.1}:${APP_PORT:-13000}/api/health"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error "$health_url"; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Deployment did not become healthy: $health_url" >&2
+          exit 1
+          REMOTE_SCRIPT

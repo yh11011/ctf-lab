@@ -58,6 +58,21 @@ When Nginx is the public reverse proxy, use `APP_PORT` and `RUNNER_PORT_BIND` as
 
 `npm run env:check` 會拒絕短 token、placeholder token、production 下的非 HTTPS URL，以及 production 下未啟用 Secure cookie 的設定。
 
+## CI/CD (GitHub Actions)
+
+`.github/workflows/ci.yml` 會在所有指向 `main` 的 Pull Request 與 `main` 推送時執行測試、production build 和 Docker image build。`.github/workflows/deploy.yml` 會在 `main` 通過合併後，以 SSH 將該 commit 發佈到 Docker 主機；也可在 Actions 頁面手動執行。
+
+首次啟用部署前，在 GitHub repository 的 `Settings > Environments > production` 建立 production environment，並設定以下 Secrets：
+
+- `DEPLOY_HOST`：部署主機的主機名稱或 IP。
+- `DEPLOY_PORT`：SSH port，省略時為 `22`。
+- `DEPLOY_USER`：可執行 Docker 的部署帳號。
+- `DEPLOY_PATH`：主機上的絕對部署目錄，例如 `/srv/whitehat-lab`。
+- `DEPLOY_SSH_PRIVATE_KEY`：該部署帳號的 SSH private key。
+- `DEPLOY_SSH_KNOWN_HOSTS`：主機的 known_hosts 項目，可由部署端執行 `ssh-keyscan -H <host>` 取得並人工確認指紋。
+
+部署主機還要先完成一次初始化：建立 `DEPLOY_PATH/shared/.env`，內容以 `deploy/production.env.example` 為基礎填入正式值；安裝 Docker Compose plugin；並讓 `DEPLOY_USER` 有 Docker 權限。工作流會把每個 commit 解壓為獨立 release，但資料庫使用固定的 Docker volume，因此版本更新不會覆蓋 SQLite 資料。
+
 ## Operations
 
 Health check:
